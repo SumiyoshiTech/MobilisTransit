@@ -14,6 +14,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from backend.app.web.router import router as web_router, STATIC_DIR
+from fastapi.staticfiles import StaticFiles
 
 from backend.app.api import (
     ApiError,
@@ -357,6 +359,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["*"],
     )
 
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
     _register_exception_handlers(app)
 
     app.include_router(system_router)
@@ -364,6 +368,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(journeys_router)
     app.include_router(experiments_router)
     app.include_router(telemetry_router)
+    app.include_router(web_router)
+
 
     return app
 

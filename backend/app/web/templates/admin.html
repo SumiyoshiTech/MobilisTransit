@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ page_title }}</title>
+  <link rel="stylesheet" href="/static/admin.css" />
+</head>
+<body>
+  <!-- 1. System & Provenance Header -->
+  <header class="top-header">
+    <div class="header-main">
+      <div>
+        <h1>MobilisTransit Administration</h1>
+        <p class="subtitle">Paired Microscopic Delay Experimentation &amp; Run Inspector</p>
+      </div>
+      <div class="provenance-pills" id="provenance-bar">
+        <span class="pill" id="prov-route">Route: Loading...</span>
+        <span class="pill" id="prov-net">Network: —</span>
+        <span class="pill" id="prov-model">Model: —</span>
+        <span class="pill pill-status" id="prov-sumo">SUMO: Checking...</span>
+      </div>
+    </div>
+    <div class="prototype-banner" role="status">
+      <strong>PROTOTYPE NOTICE:</strong> Simulation-Based Prototype — Not Live Mobilis Telemetry
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Navigation Tabs -->
+    <nav class="tabs" aria-label="Admin sections">
+      <button class="tab-btn active" data-tab="experiments-tab" type="button">Experiments &amp; Comparison</button>
+      <button class="tab-btn" data-tab="assistant-tab" type="button">Assistant Dock (T014)</button>
+    </nav>
+
+    <div id="experiments-tab" class="tab-panel active">
+      <div class="grid-two-col">
+        <!-- 3. Paired Delay Experiment Form -->
+        <section class="card" aria-labelledby="form-heading">
+          <h2 id="form-heading">Launch Paired Delay Experiment</h2>
+          <p class="hint">Creates a matched baseline and perturbed SUMO run sharing identical demand, departure, and random seed.</p>
+
+          <div id="form-error-box" class="alert-error hidden" role="alert"></div>
+          <div id="job-status-box" class="alert-info hidden" role="status"></div>
+
+          <form id="experiment-form" novalidate>
+            <div class="form-group">
+              <label for="exp-name">Experiment Name</label>
+              <input id="exp-name" name="name" type="text" required placeholder="e.g., Campus Rush Hold 180s" />
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="exp-route">Route</label>
+                <select id="exp-route" name="route_id" required></select>
+              </div>
+              <div class="form-group">
+                <label for="exp-stop">Intervention Stop</label>
+                <select id="exp-stop" name="intervention_stop_id" required></select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="exp-hold">Stop Hold Duration (0–900 s)</label>
+                <input id="exp-hold" name="stop_hold_s" type="number" min="0" max="900" step="1" value="120" required />
+              </div>
+              <div class="form-group">
+                <label for="exp-mult">Traffic Multiplier (0.5–2.5)</label>
+                <input id="exp-mult" name="traffic_multiplier" type="number" min="0.5" max="2.5" step="0.05" value="1.0" required />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="exp-demand">Demand Profile</label>
+                <select id="exp-demand" name="demand_profile" required>
+                  <option value="off_peak">Off-Peak</option>
+                  <option value="campus_rush">Campus Rush</option>
+                  <option value="heavy_congestion">Heavy Congestion</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="exp-depart">Departure Time (HH:MM:SS)</label>
+                <input id="exp-depart" name="departure_time" type="text" pattern="^\d{2}:\d{2}:\d{2}$" value="08:00:00" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="exp-seed">Random Seed</label>
+              <input id="exp-seed" name="random_seed" type="number" step="1" value="42" required />
+            </div>
+
+            <button id="submit-exp-btn" type="submit" class="btn-primary">Run Paired Experiment</button>
+          </form>
+        </section>
+
+        <!-- 2. Stored Runs & Experiments Browser -->
+        <section class="card" aria-labelledby="browser-heading">
+          <div class="section-header-row">
+            <h2 id="browser-heading">Stored Runs &amp; Experiments</h2>
+            <button id="refresh-runs-btn" type="button" class="btn-secondary">Refresh</button>
+          </div>
+
+          <form id="filter-form" class="filter-bar">
+            <select id="filter-demand" name="demand_profile" aria-label="Filter by demand profile">
+              <option value="">All Demand Profiles</option>
+              <option value="off_peak">Off-Peak</option>
+              <option value="campus_rush">Campus Rush</option>
+              <option value="heavy_congestion">Heavy Congestion</option>
+            </select>
+            <input id="filter-min-hold" name="min_hold_s" type="number" min="0" max="900" placeholder="Min hold (s)" aria-label="Minimum stop hold seconds" />
+            <input id="filter-max-hold" name="max_hold_s" type="number" min="0" max="900" placeholder="Max hold (s)" aria-label="Maximum stop hold seconds" />
+            <select id="filter-status" name="status" aria-label="Filter by status">
+              <option value="">All Statuses</option>
+              <option value="COMPLETED">COMPLETED</option>
+              <option value="RUNNING">RUNNING</option>
+              <option value="PENDING">PENDING</option>
+              <option value="FAILED">FAILED</option>
+            </select>
+            <button type="submit" class="btn-secondary">Filter</button>
+          </form>
+
+          <div class="table-wrap">
+            <table class="data-table" id="experiments-table">
+              <thead>
+                <tr>
+                  <th>ID / Name</th>
+                  <th>Invariants</th>
+                  <th>Intervention</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="experiments-tbody">
+                <tr><td colspan="5" class="muted">Loading experiments...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- 4. Stop-by-Stop Observed Comparison Table & Propagation Chart -->
+      <section class="card comparison-section" aria-labelledby="compare-heading">
+        <div class="section-header-row">
+          <div>
+            <h2 id="compare-heading">Observed Simulated Arrivals — Stop-by-Stop Comparison</h2>
+            <p id="compare-subtitle" class="hint">Select "Inspect / Compare" on any completed experiment above to view baseline vs. perturbed delay propagation.</p>
+          </div>
+          <div id="compare-invariants" class="invariants-box hidden"></div>
+        </div>
+
+        <div id="comparison-content" class="hidden">
+          <div class="chart-container">
+            <h3>Delay Propagation Across Stops (Seconds)</h3>
+            <svg id="propagation-svg" viewBox="0 0 900 280" role="img" aria-label="Stop-by-stop delay propagation chart"></svg>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table" id="comparison-table">
+              <thead>
+                <tr>
+                  <th>Stop</th>
+                  <th>Baseline Arrival</th>
+                  <th>Scenario Arrival</th>
+                  <th>Observed Difference (s / min)</th>
+                </tr>
+              </thead>
+              <tbody id="comparison-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 5. Assistant Tab / Dock Placeholder -->
+    <div id="assistant-tab" class="tab-panel hidden">
+      <section id="agent-chat-panel" class="card" aria-labelledby="agent-heading">
+        <h2 id="agent-heading">MobilisTransit Operational Assistant</h2>
+        <p class="muted">Conversational LangGraph assistant dock reserved for T014 integration.</p>
+      </section>
+    </div>
+  </main>
+
+  <script src="/static/admin.js"></script>
+</body>
+</html>
